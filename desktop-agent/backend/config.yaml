@@ -1,0 +1,28 @@
+# Desktop Agent Configuration
+
+aws:
+  region: ap-south-1
+  account_id: "YOUR_ACCOUNT_ID"
+
+models:
+  # Reasoning model for the supervisor agent
+  reasoning_model_id: apac.anthropic.claude-sonnet-4-20250514-v1:0
+  # Vision model for image/document analysis
+  vision_model_id: apac.anthropic.claude-sonnet-4-20250514-v1:0
+  # Model ARN for Knowledge Base queries (uses aws.account_id)
+  kb_model_arn: ""
+
+agent:
+  max_tokens: 32768
+  thinking_budget_tokens: 10000
+  read_timeout: 120
+  connect_timeout: 10
+  max_retries: 2
+
+workspace:
+  # Root directory for sandboxed filesystem operations
+  root: ~/agent-workspace
+
+server:
+  host: "0.0.0.0"
+  port: 8080

@@ -1,0 +1,12 @@
+strands-agents
+strands-agents-tools
+fastapi
+uvicorn[standard]
+sse-starlette
+python-multipart
+Pillow
+python-docx
+openpyxl
+PyPDF2
+pyyaml
+pywebview

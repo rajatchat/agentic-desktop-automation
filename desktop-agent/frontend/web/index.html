@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desktop Agent</title>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #121218;
+      --surface: #1a1a24;
+      --surface2: #22222e;
+      --text: #e8e8f0;
+      --muted: #7a7a96;
+      --accent: #6c63ff;
+      --accent-hover: #7b73ff;
+      --user-bg: rgba(108,99,255,0.12);
+      --agent-bg: rgba(160,120,255,0.08);
+      --system-bg: rgba(128,128,128,0.08);
+      --error-bg: rgba(255,140,50,0.1);
+      --green: #34d399;
+      --red: #f87171;
+      --border: rgba(255,255,255,0.06);
+      --radius: 12px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--text);
+      height: 100vh; display: flex; flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px 10px 80px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      -webkit-app-region: drag;
+    }
+    header button, header select { -webkit-app-region: no-drag; }
+    .header-icon { font-size: 24px; color: var(--accent); }
+    header h1 { font-size: 0.95em; font-weight: 600; white-space: nowrap; }
+    .header-controls {
+      display: flex; align-items: center; gap: 8px; margin-left: auto;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      display: flex; align-items: center; gap: 4px;
+      background: var(--accent); color: #fff; border: none;
+      padding: 6px 14px; border-radius: 8px; cursor: pointer;
+      font-size: 0.78em; font-weight: 500; font-family: inherit;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .icon-btn {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 8px; padding: 5px;
+      cursor: pointer; display: flex; align-items: center; transition: all 0.15s;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--muted); }
+    .icon-btn:disabled { opacity: 0.3; cursor: default; }
+    .icon-btn-sm { background: none; border: none; color: inherit; cursor: pointer; padding: 2px; display: flex; }
+
+    /* Status */
+    .status-chip {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 0.7em; color: var(--muted); padding: 4px 10px;
+      background: var(--surface2); border-radius: 20px;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-dot.off { background: var(--red); }
+
+    /* KB Select */
+    #kbSelect {
+      background: var(--surface2); color: var(--text);
+      border: 1px solid var(--border); padding: 5px 8px;
+      border-radius: 8px; font-size: 0.72em; font-family: inherit;
+      max-width: 200px; cursor: pointer; outline: none;
+    }
+    #kbSelect:disabled { opacity: 0.35; }
+    #kbSelect:focus { border-color: var(--accent); }
+
+    /* Messages */
+    #messages {
+      flex: 1; overflow-y: auto; padding: 16px 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .empty-state {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px;
+      color: var(--muted); font-size: 0.85em;
+    }
+    .sample-prompts {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-top: 12px; max-width: 520px; width: 100%;
+    }
+    .sample-btn {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-size: 0.78em; font-family: inherit;
+      text-align: left; cursor: pointer; line-height: 1.4;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .sample-btn:hover { border-color: var(--accent); background: rgba(108,99,255,0.06); }
+    .sample-btn .material-icons-round { font-size: 18px; color: var(--accent); margin-top: 1px; flex-shrink: 0; }
+    .msg-row { display: flex; flex-direction: column; gap: 4px; }
+    .msg-row.user { align-items: flex-end; }
+    .msg-row.assistant, .msg-row.system { align-items: flex-start; }
+    .msg-label {
+      display: flex; align-items: center; gap: 4px;
+      font-size: 0.68em; color: var(--muted);
+    }
+    .msg-label .material-icons-round { font-size: 14px; }
+    .msg-bubble {
+      max-width: 80%; padding: 10px 14px; border-radius: var(--radius);
+      font-size: 0.88em; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg-bubble.user { background: var(--user-bg); border: 1px solid rgba(108,99,255,0.15); }
+    .msg-bubble.assistant { background: var(--agent-bg); border: 1px solid rgba(160,120,255,0.1); }
+    .msg-bubble.system { background: var(--system-bg); font-size: 0.78em; color: var(--muted); }
+
+    /* Error */
+    #errorBanner {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 16px; background: var(--error-bg);
+      font-size: 0.78em; color: #ffaa44;
+      border-top: 1px solid rgba(255,140,50,0.15);
+    }
+
+    /* Input */
+    #inputBar {
+      display: flex; gap: 8px; padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface); align-items: flex-end;
+    }
+    #msgInput {
+      flex: 1; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg); color: var(--text);
+      font-size: 0.88em; font-family: inherit; outline: none;
+      transition: border-color 0.15s;
+      resize: none; line-height: 1.5;
+      min-height: 44px; max-height: 120px;
+    }
+    #msgInput:focus { border-color: var(--accent); }
+    #msgInput:disabled { opacity: 0.4; }
+    .send-btn {
+      width: 42px; height: 42px; border: none; border-radius: 10px;
+      background: var(--accent); color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .send-btn:hover { background: var(--accent-hover); }
+    .send-btn:disabled { opacity: 0.3; cursor: default; }
+    .send-btn.stop { background: var(--red); }
+
+    /* Progress bar */
+    #progressBar {
+      padding: 6px 16px; display: flex; align-items: center; gap: 10px;
+      background: var(--surface); border-top: 1px solid var(--border);
+    }
+    .progress-track {
+      flex: 1; height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 30%; background: var(--accent); border-radius: 2px;
+      animation: progressSlide 1.5s ease-in-out infinite;
+    }
+    @keyframes progressSlide {
+      0% { transform: translateX(-100%); width: 30%; }
+      50% { transform: translateX(150%); width: 50%; }
+      100% { transform: translateX(400%); width: 30%; }
+    }
+    .progress-text { font-size: 0.7em; color: var(--muted); white-space: nowrap; }
+
+    /* Token stats bar */
+    #statsBar {
+      display: flex; align-items: center; gap: 14px;
+      padding: 5px 16px; background: var(--surface);
+      border-top: 1px solid var(--border); font-size: 0.68em; color: var(--muted);
+    }
+    .stat-item { display: flex; align-items: center; gap: 3px; }
+    .stat-item span[id] { color: var(--text); font-weight: 500; }
+    .context-bar { gap: 5px; }
+    .context-track {
+      width: 60px; height: 4px; background: var(--surface2);
+      border-radius: 2px; overflow: hidden;
+    }
+    .context-fill {
+      height: 100%; background: var(--green); border-radius: 2px;
+      transition: width 0.3s, background 0.3s;
+    }
+
+    /* Settings panel */
+    .settings-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 90;
+    }
+    .settings-panel {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 380px;
+      background: var(--surface); z-index: 100;
+      display: flex; flex-direction: column;
+      border-left: 1px solid var(--border);
+      box-shadow: -4px 0 20px rgba(0,0,0,0.3);
+    }
+    .settings-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+    }
+    .settings-header h2 { font-size: 0.95em; font-weight: 600; flex: 1; }
+    .settings-body {
+      flex: 1; overflow-y: auto; padding: 12px 16px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .settings-section h3 {
+      font-size: 0.72em; font-weight: 600; text-transform: uppercase;
+      color: var(--accent); letter-spacing: 0.5px; margin-bottom: 8px;
+    }
+    .settings-section label {
+      display: flex; flex-direction: column; gap: 3px;
+      font-size: 0.75em; color: var(--muted); margin-bottom: 8px;
+    }
+    .settings-section input {
+      padding: 8px 10px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 1em; font-family: inherit; outline: none;
+    }
+    .settings-section input:focus { border-color: var(--accent); }
+    .settings-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-top: 1px solid var(--border);
+    }
+    .settings-note { font-size: 0.7em; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="material-icons-round header-icon">smart_toy</span>
+    <h1>Desktop Agent</h1>
+    <div class="header-controls">
+      <select id="kbSelect" disabled title="Select Knowledge Base">
+        <option value="">No Knowledge Base</option>
+      </select>
+      <button class="icon-btn" id="clearBtn" onclick="clearChat()" title="Clear chat" disabled>
+        <span class="material-icons-round">delete_sweep</span>
+      </button>
+      <button class="icon-btn" id="settingsBtn" onclick="toggleSettings()" title="Settings">
+        <span class="material-icons-round">settings</span>
+      </button>
+      <div class="status-chip" id="statusChip">
+        <span class="status-dot off" id="statusDot"></span>
+        <span id="statusText">Disconnected</span>
+      </div>
+      <button class="btn-primary" id="connectBtn" onclick="toggleConnection()">
+        <span class="material-icons-round" style="font-size:16px">power_settings_new</span>
+        Connect
+      </button>
+    </div>
+  </header>
+
+  <div id="messages">
+    <div class="empty-state" id="emptyState">
+      <span class="material-icons-round" style="font-size:48px;color:var(--muted)">chat_bubble_outline</span>
+      <p>What can I help you with?</p>
+      <div class="sample-prompts">
+        <button class="sample-btn" onclick="useSample(this)">
+          <span class="material-icons-round">folder_open</span>
+          <span>Rename all images in my workspace per content</span>
+        </button>
+        <button class="sample-btn" onclick="useSample(this)">
+          <span class="material-icons-round">description</span>
+          <span>Collate all PDFs in my workspace and create a summary document from it</span>
+        </button>
+        <button class="sample-btn" onclick="useSample(this)">
+          <span class="material-icons-round">library_books</span>
+          <span>Search my Knowledge Base for information about Indian banks and create a well formatedd rich report</span>
+        </button>
+        <button class="sample-btn" onclick="useSample(this)">
+          <span class="material-icons-round">image</span>
+          <span>Analyze an image and describe what you see in detail</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div id="progressBar" style="display:none">
+    <div class="progress-track">
+      <div class="progress-fill"></div>
+    </div>
+    <span class="progress-text">Agent is thinking...</span>
+  </div>
+
+  <!-- Token stats bar -->
+  <div id="statsBar">
+    <div class="stat-item">
+      <span class="material-icons-round" style="font-size:14px">arrow_upward</span>
+      <span id="statInput">0</span> in
+    </div>
+    <div class="stat-item">
+      <span class="material-icons-round" style="font-size:14px">arrow_downward</span>
+      <span id="statOutput">0</span> out
+    </div>
+    <div class="stat-item">
+      <span class="material-icons-round" style="font-size:14px">data_usage</span>
+      <span id="statTotal">0</span> total
+    </div>
+    <div class="stat-item context-bar">
+      <span class="material-icons-round" style="font-size:14px">memory</span>
+      <div class="context-track"><div class="context-fill" id="contextFill"></div></div>
+      <span id="statContext">0%</span>
+    </div>
+    <div class="stat-item" id="statCompaction" style="display:none">
+      <span class="material-icons-round" style="font-size:14px">compress</span>
+      <span id="statCompactions">0</span> compactions
+    </div>
+  </div>
+
+  <div id="errorBanner" style="display:none">
+    <span class="material-icons-round" style="font-size:16px">warning</span>
+    <span id="errorText"></span>
+    <button class="icon-btn-sm" onclick="dismissError()">
+      <span class="material-icons-round" style="font-size:16px">close</span>
+    </button>
+  </div>
+
+  <div id="inputBar">
+    <textarea id="msgInput" rows="3" placeholder="Ask the agent to do something..."
+              disabled onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled title="Send message">
+      <span class="material-icons-round">send</span>
+    </button>
+  </div>
+
+  <!-- Settings Panel -->
+  <div id="settingsOverlay" class="settings-overlay" style="display:none" onclick="toggleSettings()"></div>
+  <div id="settingsPanel" class="settings-panel" style="display:none">
+    <div class="settings-header">
+      <span class="material-icons-round" style="color:var(--accent)">settings</span>
+      <h2>Settings</h2>
+      <button class="icon-btn" onclick="toggleSettings()">
+        <span class="material-icons-round">close</span>
+      </button>
+    </div>
+    <div class="settings-body" id="settingsBody">
+      <div class="settings-section">
+        <h3>AWS</h3>
+        <label>Region<input id="cfg-aws-region" type="text" /></label>
+        <label>Account ID<input id="cfg-aws-account" type="text" placeholder="123456789012" /></label>
+      </div>
+      <div class="settings-section">
+        <h3>Models</h3>
+        <label>Reasoning Model ID<input id="cfg-reasoning-model" type="text" /></label>
+        <label>Vision Model ID<input id="cfg-vision-model" type="text" /></label>
+        <label>KB Model ARN<input id="cfg-kb-model-arn" type="text" /></label>
+      </div>
+      <div class="settings-section">
+        <h3>Agent</h3>
+        <label>Max Tokens<input id="cfg-max-tokens" type="number" /></label>
+        <label>Thinking Budget<input id="cfg-thinking-budget" type="number" /></label>
+        <label>Read Timeout (s)<input id="cfg-read-timeout" type="number" /></label>
+        <label>Connect Timeout (s)<input id="cfg-connect-timeout" type="number" /></label>
+        <label>Max Retries<input id="cfg-max-retries" type="number" /></label>
+      </div>
+      <div class="settings-section">
+        <h3>Workspace</h3>
+        <label>Root Directory<input id="cfg-workspace-root" type="text" /></label>
+      </div>
+      <div class="settings-section">
+        <h3>Server</h3>
+        <label>Host<input id="cfg-server-host" type="text" /></label>
+        <label>Port<input id="cfg-server-port" type="number" /></label>
+      </div>
+    </div>
+    <div class="settings-footer">
+      <span class="settings-note">Restart required after saving</span>
+      <button class="btn-primary" onclick="saveSettings()">
+        <span class="material-icons-round" style="font-size:16px">save</span> Save
+      </button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
